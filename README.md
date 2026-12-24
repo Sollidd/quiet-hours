@@ -8,6 +8,8 @@ A pixel-art stealth horror game by Sollidd. Plain files, no build step: put the 
 
 ## Adverts
 The Adsterra codes go in banner.html (320x50) and banner-big.html (300x250). Then switch each size on in ads.js.
-After changing any picture, raise the number in sw.js so players get the new one.
+After any change, raise the number in sw.js and the ?v= numbers in index.html and game.js, so players get the new files.
+
+The live game is the quiet-hours folder in the Sollidd.github.io repo. Copy changes there too.
 
 Copyright Sollidd. All rights reserved.

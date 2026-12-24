@@ -429,6 +429,6 @@ function loop(t) {
   } catch (e) { console.error(e); }
 }
 const names = ['tiles.png', 'props.webp', 'faces.webp', ...Object.keys(ACT).map(k => k + '.webp')]; let got = 0;
-Promise.all([document.fonts?.load('20px "Jersey 10"').catch(() => {}), ...names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { got++; $('load').textContent = `Loading ${Math.round(got / names.length * 100)}%`; ok(); }; i.onerror = () => no(n); i.src = 'art/' + n; IMG[n.split('.')[0]] = i; }))]).then(() => { $('load').hidden = true; look(); Snd.volume([0, .3, .6, 1][store.vol ?? 3]); icons(); wire(); size(); home(); requestAnimationFrame(loop); }).catch(n => { $('load').textContent = 'Could not load the art. Check your connection and reload.'; console.error(n); });
+Promise.all([document.fonts?.load('20px "Jersey 10"').catch(() => {}), ...names.map(n => new Promise((ok, no) => { const i = new Image(); i.onload = () => { got++; $('load').textContent = `Loading ${Math.round(got / names.length * 100)}%`; ok(); }; i.onerror = () => no(n); i.src = 'art/' + n + '?v=3'; IMG[n.split('.')[0]] = i; }))]).then(() => { $('load').hidden = true; look(); Snd.volume([0, .3, .6, 1][store.vol ?? 3]); icons(); wire(); size(); home(); requestAnimationFrame(loop); }).catch(n => { $('load').textContent = 'Could not load the art. Check your connection and reload.'; console.error(n); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
