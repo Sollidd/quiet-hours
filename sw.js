@@ -1,6 +1,6 @@
 // Keeps a copy of the game on the phone, so it opens fast and works without a connection.
 // Pages and code: newest first, saved copy if there is no signal. Pictures: saved copy first. Change V whenever pictures change.
-const V = 'quiet-1';
+const V = 'quiet-2';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(['./', 'index.html', 'data.js', 'sound.js', 'levels.js', 'ads.js', 'scenes.js', 'game.js']))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('quiet-') && n !== V).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
