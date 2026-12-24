@@ -1,6 +1,6 @@
 // Adverts. The Adsterra codes live in banner.html (320x50) and banner-big.html (300x250).
 // Turn a size on here once its code is in that file. Nothing is shown, and no space is left, while it is false.
-const ADS = { small: false, big: false };
+const ADS = { small: true, big: true };
 // One small advert on the title screen, the pause screen and the case file, and one bigger one after a chapter.
 // Never during play, on the way to a retry, or in return for a reward.
 let adAt = -1e9;
