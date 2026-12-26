@@ -121,4 +121,4 @@ function teachUI() {
   const u = S?.tut, s = u && TUT[u.i]; document.body.classList.toggle('teach', !!s); for (const b of ['bTorch', 'bUse', 'bThrow', 'bSneak']) $(b).classList.toggle('show', !!s && !u.done && s.b === b); $('lit').parentElement.classList.toggle('show', !!s?.eye && !u.done);
   if (!s) return; $('tutN').textContent = u.done ? 'Good.' : `How to play: ${u.i + 1} of ${TUT.length}`; $('tutT').textContent = s.t(); $('tut').className = u.done ? 'done' : '';
 }
-function endTeach() { if (!S?.tut) return; S.tut = null; store.tut = 1; put(); teachUI(); save(); tip('Find the lobby key in the super\'s office. Stay out of the light.'); }
+function endTeach() { if (!S?.tut) return; S.tut = null; store.tut = 1; put(); teachUI(); save(); tip('Stay quiet, and stay out of the light.'); }
