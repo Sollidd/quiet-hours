@@ -97,3 +97,28 @@ function drawMap() {
   for (const s of L.spots) if (S.near.has(s.id) && !has(s.id)) dot(s.x, s.y, '#8fe0d0', 9, '?'); if (goalText.p) dot(goalText.p[0] * C, goalText.p[1] * C, '#f0b648', 8, '!'); dot(P.x, P.y, '#ff5a3c', 7);
   const f = FINDS.filter(q => q[1] === S.ch); $('pList').innerHTML = f.map(q => `<li class="${has(q[0]) ? 'on' : ''}">${has(q[0]) ? q[2] : q[3]}</li>`).join(''); $('pN').textContent = `Found here: ${f.filter(q => has(q[0])).length} of ${f.length}`;
 }
+
+/* ---------- how to play: learned by doing, in your own apartment, the first time ---------- */
+const both = (t, k) => () => touch ? t : k();
+const TUT = [
+  { t: both('Drag on the left side of the screen to walk.', () => `Walk with ${['up', 'left', 'down', 'right'].map(keyA).join(' ')}.`), ok: u => u.d > 90 },
+  { t: both('The eye bar shows how well they can see you. Tap Light to turn your flashlight off.', () => `The eye bar shows how well they can see you. Press ${keyA('light')} to turn your flashlight off.`), b: 'bTorch', eye: 1, ok: () => !P.torch },
+  { t: both('Darkness hides you. Tap Light again to turn it back on.', () => `Darkness hides you. Press ${keyA('light')} again to turn it back on.`), b: 'bTorch', eye: 1, ok: () => P.torch },
+  { t: both('There is a note on the floor. Walk up to it and tap Read.', () => `There is a note on the floor. Walk up to it and press ${keyA('use')}.`), at: [13, 8.6], b: 'bUse', ok: () => S.took.has('rules') },
+  { t: () => 'Pick up the bottles in the kitchen. Just walk over them.', at: [17, 9.2], ok: () => S.took.has('i1') },
+  { t: both('Breaking glass draws them away from you. Hold Throw, drag to aim, then let go.', () => `Breaking glass draws them away from you. Face a wall, hold ${keyA('throw')}, then let go.`), b: 'bThrow', on: () => { if (!S.bag.bottle) { S.bag.bottle = 1; drawBag(); } }, ok: () => S.shots.length > 0, end: () => { S.bag.bottle++; drawBag(); } },
+  { t: both('The rings around your feet are noise. Tap Sneak and walk. No rings, no noise.', () => `The rings around your feet are noise. Press ${keyA('sneak')} and walk. No rings, no noise.`), b: 'bSneak', ok: u => u.s > 60 },
+  { t: both('If one is coming, hide. Walk to the wardrobe and tap Hide.', () => `If one is coming, hide. Walk to the wardrobe and press ${keyA('use')}.`), at: [12, 5.1], b: 'bUse', ok: () => !!P.hide },
+  { t: both('If one stops outside, hold the big button to hold your breath. It is quiet now, so tap Climb out.', () => `If one stops outside, hold ${keyA('use')} to hold your breath. It is quiet now, so press it once to climb out.`), b: 'bUse', ok: () => !P.hide },
+  { t: () => 'That is all you need. Open the front door when you are ready.', at: [9, 13], ok: () => L.doors[0].open }
+];
+function teach(dt) {
+  const u = S.tut, s = TUT[u.i]; if (P.y > 13.2 * C) return endTeach(); if (P.moving) { u.d += dt * 66; if (P.sneak) u.s += dt * 37; }
+  if (s && !u.done) { if (s.ok(u)) { u.done = 1; u.wait = .9; s.end?.(); [0, 1, 2].forEach(i => setTimeout(() => Snd.note(i, 1.4), i * 110)); teachUI(); } return; }
+  u.wait -= dt; if (u.wait > 0) return; u.i++; u.done = 0; u.d = u.s = 0; if (!TUT[u.i]) return endTeach(); TUT[u.i].on?.(); teachUI();
+}
+function teachUI() {
+  const u = S?.tut, s = u && TUT[u.i]; document.body.classList.toggle('teach', !!s); for (const b of ['bTorch', 'bUse', 'bThrow', 'bSneak']) $(b).classList.toggle('show', !!s && !u.done && s.b === b); $('lit').parentElement.classList.toggle('show', !!s?.eye && !u.done);
+  if (!s) return; $('tutN').textContent = u.done ? 'Good.' : `How to play: ${u.i + 1} of ${TUT.length}`; $('tutT').textContent = s.t(); $('tut').className = u.done ? 'done' : '';
+}
+function endTeach() { if (!S?.tut) return; S.tut = null; store.tut = 1; put(); teachUI(); save(); tip('Find the lobby key in the super\'s office. Stay out of the light.'); }
