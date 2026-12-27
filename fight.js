@@ -54,7 +54,7 @@ function armedArt() {
 function drawArm(low) {
   const w = armed(); if (!w || P.hide || P.drag || P.grab || mode === 'dead' || CUT) return; const X = Math.round(P.x - cam.x), Y = Math.round(P.y - cam.y), [f, flip] = face(P.a), s = flip ? -1 : 1; const px = (x, y, s, c) => { g.fillStyle = c; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
   const bar = (x, y, a, sq) => { const cx = Math.cos(a), cy = Math.sin(a) * sq; for (const [o, k] of [[2, 2], [0, 0]]) for (let i = -4; i <= w.len - 4; i++) { const grip = i < w.len * .22, s = Math.max(2, grip ? 2 : w.blade ? 2 : S.bag.arm === 'bat' ? 2 + Math.round(i / w.len * 2.6) : i > w.len - 9 ? 5 : 2); px(x + cx * i, y + cy * i, s + o, k ? '#0c0a0e' : grip ? w.col[2] : i % 3 ? w.col[0] : w.col[1]); } };
-  const fist = (x, y) => { px(x, y, 6, '#140a08'); px(x, y, 4, '#7d4526'); px(x - 1, y - 1, 2, '#a4633a'); };
+  const fist = (x, y) => { const n = wearing(); px(x, y, 6, '#140a08'); px(x, y, 4, n ? '#3a3e58' : '#7d4526'); px(x - 1, y - 1, 2, n ? '#565c80' : '#a4633a'); };
   if (P.swing > 0) { const pose = FIST[P.anim]; if (!pose) return; const t = clamp(P.swingT / .2, 0, 1), dir = P.combo === 1 ? -1 : 1, k = 1 - (1 - t) ** 3, a = P.swingA + dir * (-1.7 + k * 2.3), h = pose[f][Math.min(3, Math.floor(P.at * 15))], hx = X + h[0] * s, hy = Y + h[1];
     if (t < 1) { const r = w.len; for (let i = 0; i < 15; i++) { const q = a - dir * i * .1; g.globalAlpha = (1 - i / 15) * .5 * (1 - t * .5); for (const z of [0, 3, 6]) px(hx + Math.cos(q) * (r - z), hy + Math.sin(q) * (r - z) * .8, 3, z ? '#cfd8e6' : '#ffffff'); } g.globalAlpha = 1; } bar(hx, hy, a, .8); fist(hx, hy); return; }
   if (!held()) return; const [q] = frame(P), d = NUDGE.get(q) || [0, 0], G = GRIP[f], h = q[3], cut = Math.round(h * .62), drop = low ? h - cut - Math.round((h - cut) * .52) + 3 : 0, hx = X + s * (G[0] + d[0] + (low ? 1 : 0)), hy = Y + G[1] + d[1] + drop, a = G[2] + (P.anim === 'idle' ? Math.sin(T * 2) * .03 : Math.sin(P.at * 12) * .06);
@@ -88,7 +88,8 @@ function addArt() {
   const diag = (n, len, fat, head) => { const N = len + 6, a = Array.from({ length: N }, () => Array(N).fill('.')); const set = (i, j, k) => { if (a[j]?.[i] !== undefined) a[j][i] = k; }; const body = []; for (let i = 0; i < len; i++) { const f = fat(i); for (let k = -f; k <= f; k++) body.push([3 + i + (k > 0 ? 0 : -k), N - 4 - i + (k > 0 ? k : 0), i, k]); } for (const [i, j] of body) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(i + u, j + v, 'o'); for (const [i, j, t, k] of body) set(i, j, head(t, k)); return a.map(r => r.join('')); };
   put('I_bat', 2, diag('bat', 17, i => i < 6 ? 0 : i < 11 ? 1 : 2, (i, k) => i < 6 ? 'd' : k < 0 ? 'a' : k > 0 ? 'c' : 'b'), { o: '#120c0a', a: '#eccb92', b: '#d09a5a', c: '#a06c38', d: '#4a2e18' });
   put('I_knife', 32, diag('knife', 15, i => i < 5 ? 0 : i < 13 ? 1 : 0, (i, k) => i < 5 ? 'd' : k < 0 ? 'a' : k > 0 ? 'c' : 'b'), { o: '#0e0e14', a: '#ffffff', b: '#d2dae2', c: '#8f9ba8', d: '#4a3020' });
-  put('I_pipe', 60, diag('pipe', 16, i => i > 11 ? 2 : i > 9 ? 1 : 0, (i, k) => i > 13 && !k ? 'o' : k < 0 ? 'a' : k > 0 ? 'c' : i < 4 ? 'c' : 'b'), { o: '#0c0e14', a: '#e0e6ec', b: '#a9b4c0', c: '#6a7683' }); IMG.props = c;
+  put('I_pipe', 60, diag('pipe', 16, i => i > 11 ? 2 : i > 9 ? 1 : 0, (i, k) => i > 13 && !k ? 'o' : k < 0 ? 'a' : k > 0 ? 'c' : i < 4 ? 'c' : 'b'), { o: '#0c0e14', a: '#e0e6ec', b: '#a9b4c0', c: '#6a7683' }); put('I_katana', 88, diag('katana', 21, i => i === 6 ? 1 : 0, (i, k) => i < 6 ? i % 2 ? 'd' : 'e' : i === 6 ? 'g' : i > 18 ? 'a' : 'b'), { o: '#0e0e14', a: '#ffffff', b: '#d2dae2', d: '#7a1a1e', e: '#2a1012', g: '#e0b24a' });
+  IMG.props = c;
 }
 
 /* ---------- bodies: they lie on the floor, never in a wall ---------- */
