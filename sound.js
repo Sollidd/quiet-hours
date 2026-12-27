@@ -30,7 +30,7 @@ const Snd = (() => {
     throwit() { hiss(900, .16, .12, 2); }, door() { tone(150, .4, .07, 'sawtooth', 96); hiss(320, .2, .3, 2); }, locked() { tone(210, .06, .12, 'square'); tone(180, .06, .12, 'square', 0, .1); },
     pick() { tone(520, .09, .09, 'triangle'); tone(780, .14, .09, 'triangle', 0, .07); }, rummage() { hiss(1100 + Math.random() * 900, .08, .12, 2); },
     click() { tone(1500, .03, .06, 'square'); }, blip() { tone(300 + Math.random() * 40, .03, .02, 'square'); },
-    hit() { hiss(300, .16, .9, .8, 'lowpass'); tone(110, .2, .4, 'triangle', 46); }, swing() { hiss(1300, .13, .2, 1.5); }, thud() { hiss(130, .3, 1, .7, 'lowpass'); tone(66, .25, .4, 'sine', 34); },
+    hit() { hiss(300, .16, .9, .8, 'lowpass'); tone(110, .2, .4, 'triangle', 46); }, swing() { hiss(1300, .13, .2, 1.5); }, slash(v) { hiss(5200, v ? .16 : .1, v ? .34 : .16, 1.2, 'highpass'); if (v) { hiss(900, .2, .5, .9); tone(160, .14, .25, 'sawtooth', 60); } }, crack() { hiss(2100, .05, 1, .8); hiss(260, .22, 1, .8, 'lowpass', .015); tone(84, .24, .5, 'triangle', 34); }, thud() { hiss(130, .3, 1, .7, 'lowpass'); tone(66, .25, .4, 'sine', 34); },
     choke() { hiss(700, .3, .12, 3); }, bandage() { hiss(2600, .14, .2, 1); hiss(2200, .2, .2, 1, 'bandpass', .18); },
     huh() { tone(150, .22, .14, 'sawtooth', 210); }, seen() { for (const [h, a] of [[622, 0], [659, .01], [932, .03], [311, 0]]) tone(h, .9, .1, 'sawtooth', h * .94, a); hiss(3000, .5, .22, .6); },
     lost() { tone(196, .8, .06, 'triangle', 130); }, radio() { hiss(2300, .3, .12, 2); hiss(1500, .12, .1, 4, 'bandpass', .24); }, save() { tone(392, .3, .05, 'sine'); tone(587, .5, .05, 'sine', 0, .12); },

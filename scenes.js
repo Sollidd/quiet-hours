@@ -109,7 +109,7 @@ const TUT = [
   { t: both('Breaking glass draws them away from you. Hold Throw, drag to aim, then let go.', () => `Breaking glass draws them away from you. Face a wall, hold ${keyA('throw')}, then let go.`), b: 'bThrow', on: () => { if (!S.bag.bottle) { S.bag.bottle = 1; drawBag(); } }, ok: () => S.shots.length > 0, end: () => { S.bag.bottle++; drawBag(); } },
   { t: both('The rings around your feet are noise. Tap Sneak and walk. No rings, no noise.', () => `The rings around your feet are noise. Press ${keyA('sneak')} and walk. No rings, no noise.`), b: 'bSneak', ok: u => u.s > 60 },
   { t: both('If one is coming, hide. Walk to the wardrobe and tap Hide.', () => `If one is coming, hide. Walk to the wardrobe and press ${keyA('use')}.`), at: [12, 5.1], b: 'bUse', ok: () => !!P.hide },
-  { t: both('If one stops outside, hold the big button to hold your breath. It is quiet now, so tap Climb out.', () => `If one stops outside, hold ${keyA('use')} to hold your breath. It is quiet now, so press it once to climb out.`), b: 'bUse', ok: () => !P.hide },
+  { t: both('If one stops outside, hold the big button to hold your breath. It is quiet now, so tap Climb out, or just walk.', () => `If one stops outside, hold ${keyA('use')} to hold your breath. It is quiet now, so press it once to climb out, or just walk.`), b: 'bUse', ok: () => !P.hide },
   { t: () => 'That is all you need. Open the front door when you are ready.', at: [9, 13], ok: () => L.doors[0].open }
 ];
 function teach(dt) {
