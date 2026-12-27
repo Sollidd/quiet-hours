@@ -50,7 +50,7 @@ const LEVELS = [
       // laundry
       for (let i = 0; i < 5; i++) b.p(i % 2 ? 'dryer' : 'washer', 39 + i * 1.4, 5); b.p('washline', 42, 7.6, { loot: { key: 'yarn' }, id: 'wool', say: 'Search the laundry' }); b.p('lockers', 46.6, 5, { hide: 1 }); b.p('crates_', 39, 9.4); b.lamp(44.5, 7.5, 95, COLD, .55, 1); b.item('I_meds', 46.6, 8.8, { band: 1 }, 'i3');
       // caretaker's office
-      b.p('desk', 6, 21.2, { loot: { key: 'stair' }, id: 'keyl', say: 'Search the desk' }); b.p('books_s', 10, 21); b.p('wardrobe', 14.8, 21, { hide: 1 }); b.p('couch', 13, 24.4); b.p('tablec', 9.6, 23.8); b.p('plant', 4.7, 25.4); b.lamp(6.4, 22.2, 95, WARM, .8); b.note('office', 8, 24.7);
+      b.p('desk', 6, 21.2, { loot: { key: 'stair' }, id: 'keyl', say: 'Search the desk' }); b.p('books_s', 12.7, 21); b.p('wardrobe', 14.8, 21, { hide: 1 }); b.p('couch', 13, 24.4); b.p('tablec', 9.6, 23.8); b.p('plant', 4.7, 25.4); b.lamp(6.4, 22.2, 95, WARM, .8); b.note('office', 8, 24.7);
       // store
       b.p('shelf_s', 20.4, 21); b.p('shelf_f', 22.6, 21); b.p('tools', 30, 21, { loot: { pipe: 1 }, id: 'l3', say: 'Search the bench' }); b.p('crates_', 21, 24.8); b.p('gas', 27.6, 24.9); b.p('lockers', 30.6, 25.2, { hide: 1, boo: 'bx1' }); b.p('pallets', 23.6, 25.2); b.lamp(28, 22, 100, SICK, .5, 1); b.item('I_soda', 20, 23.2, { bottle: 1 }, 'i4');
       // lobby and the street door

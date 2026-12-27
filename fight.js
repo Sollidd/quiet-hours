@@ -80,3 +80,29 @@ function addArt() {
   put('I_knife', 32, diag('knife', 15, i => i < 5 ? 0 : i < 13 ? 1 : 0, (i, k) => i < 5 ? 'd' : k < 0 ? 'a' : k > 0 ? 'c' : 'b'), { o: '#0e0e14', a: '#ffffff', b: '#d2dae2', c: '#8f9ba8', d: '#4a3020' });
   put('I_pipe', 60, diag('pipe', 16, i => i > 11 ? 2 : i > 9 ? 1 : 0, (i, k) => i > 13 && !k ? 'o' : k < 0 ? 'a' : k > 0 ? 'c' : i < 4 ? 'c' : 'b'), { o: '#0c0e14', a: '#e0e6ec', b: '#a9b4c0', c: '#6a7683' }); IMG.props = c;
 }
+
+/* ---------- bodies: they lie on the floor, never in a wall ---------- */
+// A body that has been dragged is kept by its middle, with e.lie = which way its feet point. One that nobody touched stays as it fell (feet at e.x, e.y).
+const bodyArt = (e, f = 2) => { const A = ACT[e.k], c = (A.a['fall' + f] || A.a.fall2 || A.a.fall0)?.f; return c && A.q[c[c.length - 1]]; };
+const wet = (x, y) => !dry(x, y) || L.doors.some(d => !d.open && x > d.x - 4 && x < d.x + 52 && y > d.y - 10 && y < d.y);
+function along(x, y, a, h) { const c = Math.cos(a), s = Math.sin(a), o = []; for (const k of [-.85, -.45, 0, .45, .85]) { o.push([x + c * k * h, y + s * k * h]); if (Math.abs(k) < .8) for (const w of [-11, 11]) o.push([x + c * k * h - s * w, y + s * k * h + c * w]); } return o; }
+const half = e => bodyArt(e)[2] / 2;
+// middle, feet direction and half length of a body as it fell
+function fell(e, a = e.a) { let [f, flip] = face(a); f = clamp(f, 1, 3); const q = bodyArt(e, f), s = flip ? -1 : 1, h = [[-.82, .2], [-.86, .72], [-.86, .84]][f - 1], hx = s * (q[4] + q[2] * (1 + h[0])), hy = q[5] + q[3] * h[1], fx = s * (q[4] + q[2] * .86), fy = q[5] + q[3] * [.76, .52, .24][f - 1]; return [e.x + (hx + fx) / 2, e.y + (hy + fy) / 2, Math.atan2(fy - hy, fx - hx), Math.hypot(fx - hx, fy - hy) / 2 + 5]; }
+const lies = e => e.lie != null ? along(e.x, e.y, e.lie, half(e)) : along(...fell(e)), inWall = p => p.some(q => wet(...q));
+const reachBody = e => Math.min(...lies(e).map(q => Math.hypot(q[0] - P.x, q[1] - P.y)));
+// Picks a way to fall that fits the room; if none does, slides the body to the nearest place that does.
+function layDown(e) {
+  if (e.lie == null) { if (!inWall(lies(e))) return; for (const a of [.4, -.4, .8, -.8, 1.57, -1.57, 2.3, -2.3, 3.14].map(q => e.a + q)) if (!inWall(along(...fell(e, a)))) { e.a = a; return; } if (e.at < .3) return; }
+  else if (!inWall(lies(e))) return;
+  const [x, y, a] = e.lie != null ? [e.x, e.y, e.lie] : fell(e), h = half(e); for (let r = 0; r < 150; r += 6) for (let i = 0; i < (r ? 16 : 1); i++) { const u = x + Math.cos(i / 16 * TAU) * r, v = y + Math.sin(i / 16 * TAU) * r; if (wet(u, v) || blocked(u, v, 5) || !clear({ x: e.x, y: e.y }, { x: u, y: v }) && r < 90) continue; for (let k = 0; k < 16; k++) { const b = a + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * TAU / 16; if (!inWall(along(u, v, b, h))) { e.x = u; e.y = v; e.lie = b; return; } } }
+}
+function grabBody(e) { if (e.lie == null) { const [x, y, a] = fell(e); e.x = x; e.y = y; e.lie = a; layDown(e); } P.drag = e; e.caught = 0; Snd.step(.4, 'carpet'); }
+// Casey has it by the feet. It trails behind her, turns with her, and scrapes along walls instead of going through them.
+function pullBody(dt) {
+  const e = P.drag, h = half(e), R = h + 9, d = dist(e, P); e.found = 0; if (d < R) { e.caught = 0; return; }
+  const step = Math.min(d - R, 210 * dt), bx = e.x + (P.x - e.x) / d * step, by = e.y + (P.y - e.y) / d * step, want = Math.atan2(P.y - by, P.x - bx), go = e.lie + clamp(turn(e.lie, want), -8 * dt, 8 * dt);
+  let best = null, cost = 1e9; for (const a of [go, e.lie, e.lie + 5 * dt, e.lie - 5 * dt, e.lie + 9 * dt, e.lie - 9 * dt]) for (const [x, y] of [[bx, by], [e.x, e.y]]) for (let i = 0; i < 17; i++) { const r = i ? i < 9 ? 1.5 : 3 : 0, u = x + Math.cos(i * TAU / 8) * r, v = y + Math.sin(i * TAU / 8) * r, c = Math.max(0, Math.hypot(P.x - u, P.y - v) - R) * 2 + Math.abs(turn(a, want)) * 9 + r * .3; if (c >= cost || blocked(u, v, 4) || inWall(along(u, v, a, h))) continue; cost = c; best = [u, v, a]; }
+  if (best) [e.x, e.y, e.lie] = best;
+  const n = dist(e, P) - R; if (n > 5) { move(P, (e.x - P.x) / (n + R) * (n - 5), (e.y - P.y) / (n + R) * (n - 5)); if ((e.caught += dt) > 1.1) { P.drag = null; tip('It is caught on something.'); } } else e.caught = 0;
+}
