@@ -1,12 +1,22 @@
 // Weapons, killing, and holding the closet door shut.
 /* ---------- weapons: how hard, how fast, how loud ---------- */
 const ARMS = {
-  wrench: { name: 'Heavy wrench', icon: 'I_pipe', uses: 16, dmg: 2, cool: .4, reach: 42, wide: 1.25, loud: 150, kill: .55, len: 24, col: ['#c9d0d8', '#7f8a96', '#3a424c'], w: 3 },
-  bat: { name: 'Baseball bat', icon: 'I_bat', uses: 24, dmg: 2, cool: .46, reach: 48, wide: 1.6, loud: 165, kill: .6, len: 32, col: ['#e2b878', '#b07a40', '#4a2e18'], w: 4 },
-  knife: { name: 'Kitchen knife', icon: 'I_knife', uses: 20, dmg: 2, cool: .28, reach: 38, wide: 1.2, loud: 85, kill: .32, len: 19, col: ['#f2f6fa', '#b4bfca', '#2a2420'], w: 2, blade: 1 }
+  wrench: { name: 'Heavy wrench', say: 'wrench', icon: 'I_pipe', uses: 16, dmg: 2, cool: .4, reach: 42, wide: 1.25, loud: 150, kill: .55, len: 24, col: ['#c9d0d8', '#7f8a96', '#3a424c'], w: 3 },
+  bat: { name: 'Baseball bat', say: 'bat', icon: 'I_bat', uses: 24, dmg: 2, cool: .46, reach: 48, wide: 1.6, loud: 165, kill: .6, len: 32, col: ['#e2b878', '#b07a40', '#4a2e18'], w: 4 },
+  knife: { name: 'Kitchen knife', say: 'knife', icon: 'I_knife', uses: 20, dmg: 2, cool: .28, reach: 38, wide: 1.2, loud: 85, kill: .32, len: 19, col: ['#f2f6fa', '#b4bfca', '#2a2420'], w: 2, blade: 1 }
 };
 const armed = () => S.bag.pipe > 0 ? ARMS[S.bag.arm] || ARMS[S.bag.pipe > 8 ? 'bat' : 'wrench'] : null;
-function takeArm(k) { const w = ARMS[k]; S.bag.arm = k; S.bag.pipe = Math.min(40, (S.bag.pipe || 0) + w.uses); bagToast(w.icon, `${w.name}, ${S.bag.pipe} hits`); drawBag(); if (!store.armTip) { store.armTip = 1; tip(touch ? 'Tap the big button again and again to keep hitting. From behind, hold it to kill quietly.' : `Press ${keyA('use')} again and again to keep hitting. From behind, hold it to kill quietly.`, 7); } }
+// Casey carries one of each kind. S.bag.kit = hits left in each, S.bag.arm = the one in her hands ('' for bare hands), S.bag.pipe = hits left in that one.
+const kitOf = () => S.bag.kit || (S.bag.pipe > 0 ? { [S.bag.arm || (S.bag.pipe > 8 ? 'bat' : 'wrench')]: S.bag.pipe } : {}), carried = () => Object.keys(ARMS).filter(k => kitOf()[k] > 0);
+const hold_arm = k => { S.bag.kit = kitOf(); S.bag.arm = k; S.bag.pipe = S.bag.kit[k] || 0; drawBag(); };
+function useUp() { const k = S.bag.arm || carried()[0], n = S.bag.pipe - 1; S.bag.kit = { ...kitOf(), [k]: n }; S.bag.arm = k; S.bag.pipe = n; if (n === 3) tip('Three hits left before it breaks.', 3); if (n <= 0) { Snd.thud(); const q = carried()[0] || ''; hold_arm(q); tip(q ? `It broke. You still have the ${ARMS[q].say}.` : 'It broke.'); } }
+function swapArm() { if (mode !== 'play' || P.hide || P.grab || P.swing > 0) return; const l = ['', ...carried()]; if (l.length < 2) return tip('No weapon yet.'); const now = armed() ? S.bag.arm || carried()[0] : ''; hold_arm(l[(l.indexOf(now) + 1) % l.length]); Snd.click(); }
+function takeArm(k) { const w = ARMS[k], n = Math.min(40, (kitOf()[k] || 0) + w.uses); S.bag.kit = { ...kitOf(), [k]: n }; hold_arm(k); bagToast(w.icon, `${w.name}, ${S.bag.pipe} hits`); drawBag(); 
+  // what this one is good at, the first time you hold it
+  const say = { wrench: 'Heavy wrench. 16 hits before it breaks.', bat: 'Baseball bat. Longest reach, but loud.', knife: 'Kitchen knife. Fast and quiet. Best from behind.' }[k], first = !store.armTip, fresh = !(store.armK ||= {})[k]; store.armTip = store.armK[k] = 1;
+  if (first) tip(touch ? 'Keep tapping the big button to hit. From behind, hold it to kill quietly.' : `Keep pressing ${keyA('use')} to hit. From behind, hold it to kill quietly.`, 7);
+  if (first) later(7.5, () => tip(say, 5)); else if (fresh) tip(say + (touch ? ' Switch with the round button at the top.' : ` Press ${keyA('arm')} to switch.`), 6);
+}
 
 /* ---------- blood ---------- */
 function spray(x, y, a, n, up = 42) { if (store.noblood) return; for (let i = 0; i < n; i++) S.bits.push({ x, y: y - up + rnd(-6, 6), vx: Math.cos(a) * rnd(30, 150) + rnd(-40, 40), vy: Math.sin(a) * 50 + rnd(-110, 20), t: rnd(.4, .8), c: i % 3 ? '#7e1a16' : i % 2 ? '#a82c22' : '#d0483a' }); }
@@ -25,7 +35,7 @@ function strike() {
     const a = P.a; e.hitT = 0; e.at = 0; e.aw = 1; e.cool = Math.max(e.cool, .5);
     if (w) { e.hp -= last ? w.dmg + 1 : w.dmg; e.stun = last ? 1.7 : 1.1; e.kx = Math.cos(a) * (last ? 230 : 62); e.ky = Math.sin(a) * (last ? 230 : 62); splat(e.x + Math.cos(a) * 14, e.y + 4, 8, Math.cos(a) * 26, Math.sin(a) * 16); spray(e.x, e.y, a, 16); if (e.hp <= 0) slay(e, a); }
     else { e.stun = 2.8; e.kx = Math.cos(a) * 300; e.ky = Math.sin(a) * 300; } }
-  if (hit) { if (w) { S.stop = Math.max(S.stop || 0, .05); w.blade ? Snd.slash(1) : Snd.hit(); } else { Snd.hit(); P.tired = false; } shake = Math.max(shake, 5); buzz(40); noise(P.x, P.y, w ? w.loud : 120); if (w && --S.bag.pipe <= 0) { S.bag.pipe = 0; tip('It broke.'); Snd.thud(); } drawBag(); }
+  if (hit) { if (w) { S.stop = Math.max(S.stop || 0, .05); w.blade ? Snd.slash(1) : Snd.hit(); } else { Snd.hit(); P.tired = false; } shake = Math.max(shake, 5); buzz(40); noise(P.x, P.y, w ? w.loud : 120); if (w) useUp(); drawBag(); }
 }
 // The weapon itself. It is always in her fist: two hands on it, ready, when she stands or moves, and following the punching hand when she swings.
 const held = () => P && armed() && IMG.armed && !CUT && !P.hide && !P.drag && !P.grab && !(P.swing > 0) && mode !== 'dead' && ['idle', 'walk', 'run'].includes(P.anim);
