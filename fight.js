@@ -62,7 +62,7 @@ function qteTick(dt) {
 }
 function qteEnd() { P.qte = null; $('qte').hidden = true; act.used = true; }
 // Won: the door flies open into them, and Casey has a head start.
-function qteWin() { const e = P.qte.e; qteEnd(); leave(); const a = Math.atan2(e.y - P.y, e.x - P.x) || 1.57; P.a = a; P.swing = .3; P.swingA = a; P.swingT = .3; P.anim = 'K1'; P.at = 0; P.safe = 1.2; P.st = 1; P.tired = false; e.st = 'alert'; e.at = 0; e.stun = 3.4; e.kx = Math.cos(a) * 320; e.ky = Math.sin(a) * 320; e.aw = .8; bark(e, 'NNGH!', 'hot'); Snd.door(); Snd.hit(); shake = 10; S.stop = .08; noise(P.x, P.y, 110); tip('Run!', 2); }
+function qteWin() { const e = P.qte.e; qteEnd(); leave(); const a = Math.atan2(e.y - P.y, e.x - P.x) || 1.57; P.a = a; P.swing = .3; P.swingA = a; P.swingT = .3; P.anim = 'K1'; P.at = 0; P.safe = 1.2; P.noHide = S.t + 1.5; P.st = 1; P.tired = false; e.st = 'alert'; e.at = 0; e.stun = 3.4; e.kx = Math.cos(a) * 320; e.ky = Math.sin(a) * 320; e.aw = .8; bark(e, 'NNGH!', 'hot'); Snd.door(); Snd.hit(); shake = 10; S.stop = .08; noise(P.x, P.y, 110); tip('Run!', 2); }
 
 /* ---------- getting unstuck ---------- */
 const openAt = (x, y) => !blocked(x, y, 8);
