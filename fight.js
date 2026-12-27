@@ -27,12 +27,28 @@ function strike() {
     else { e.stun = 2.8; e.kx = Math.cos(a) * 300; e.ky = Math.sin(a) * 300; } }
   if (hit) { if (w) { S.stop = Math.max(S.stop || 0, .05); w.blade ? Snd.slash(1) : Snd.hit(); } else { Snd.hit(); P.tired = false; } shake = Math.max(shake, 5); buzz(40); noise(P.x, P.y, w ? w.loud : 120); if (w && --S.bag.pipe <= 0) { S.bag.pipe = 0; tip('It broke.'); Snd.thud(); } drawBag(); }
 }
-// The weapon itself: carried across the back, and swung through an arc with a streak behind it.
-function drawArm() {
-  const w = armed(); if (!w || P.hide || P.drag || mode === 'dead' || CUT) return; const X = Math.round(P.x - cam.x), Y = Math.round(P.y - cam.y); const px = (x, y, s, c) => { g.fillStyle = c; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
-  const bar = (x, y, a, sq) => { const cx = Math.cos(a), cy = Math.sin(a) * sq; for (const [o, k] of [[2, 2], [0, 0]]) for (let i = 0; i <= w.len; i++) { const grip = i < w.len * .32, s = Math.max(2, w.blade ? grip ? 2 : 2 : grip ? 2 : S.bag.arm === 'bat' ? 2 + Math.round(i / w.len * 2.4) : i > w.len - 5 ? 5 : 2); px(x + cx * i, y + cy * i, s + o, k ? '#0c0a0e' : grip ? w.col[2] : i % 3 ? w.col[0] : w.col[1]); } };
-  if (P.swing > 0) { const t = clamp(P.swingT / .2, 0, 1), dir = P.combo === 1 ? -1 : 1, k = 1 - (1 - t) ** 3, a = P.swingA + dir * (-1.7 + k * 3), hx = X + Math.cos(P.swingA) * 9, hy = Y - 34 + Math.sin(P.swingA) * 5; if (t < 1) { const r = w.len + 5; for (let i = 0; i < 15; i++) { const q = a - dir * i * .1; g.globalAlpha = (1 - i / 15) * .5 * (1 - t * .5); for (const z of [0, 3, 6]) px(hx + Math.cos(q) * (r - z), hy + Math.sin(q) * (r - z) * .72, 3, z ? '#cfd8e6' : '#ffffff'); } g.globalAlpha = 1; } bar(hx, hy, a, .72); return; }
-  if (P.grab) { bar(X + Math.cos(P.a) * 6, Y - 34, P.a - .5, .6); return; } if (P.lock > 0 || P.anim === 'use') return; const [f, flip] = face(P.a), b = ['walk', 'run'].includes(P.anim) ? Math.round(Math.sin(P.at * 12)) : 0; if (f >= 2) { const s = flip ? -1 : 1; bar(X - s * (f === 4 ? 8 : 9), Y - 26 + b, f === 4 ? -.85 : s > 0 ? -1.9 : -1.24, 1); }
+// The weapon itself. It is always in her fist: two hands on it, ready, when she stands or moves, and following the punching hand when she swings.
+const held = () => P && armed() && IMG.armed && !CUT && !P.hide && !P.drag && !P.grab && !(P.swing > 0) && mode !== 'dead' && ['idle', 'walk', 'run'].includes(P.anim);
+const FIST = { P1: [[[-1, -13], [-9, -3], [-18, -14], [-5, -9]], [[6, -16], [7, -3], [0, -7], [13, -14]], [[9, -22], [20, -13], [18, -14], [21, -28]], [[11, -19], [21, -31], [26, -32], [18, -44]], [[11, -31], [9, -44], [18, -51], [5, -52]]],
+  P2: [[[-10, -32], [8, -1], [23, -13], [15, -16]], [[7, -6], [23, -13], [27, -35], [22, -32]], [[18, -17], [24, -32], [19, -20], [16, -34]], [[18, -32], [15, -34], [16, -33], [13, -30]], [[10, -30], [-12, -33], [-23, -46], [-14, -49]]] };
+const GRIP = [[-2, -27, -.75], [4, -27, -.95], [6, -32, -1.2], [9, -28, -1.1], [9, -34, -1.25]], NUDGE = new Map();
+// Her torch poses again, with both hands free for the weapon. Also notes how far each step moves her chest, so the weapon moves with it.
+function armedArt() {
+  const A = ACT['casey'], src = IMG['casey'], [c, x] = mk(); c.width = src.width; c.height = src.height; x.drawImage(src, 0, 0); const im = x.getImageData(0, 0, c.width, c.height), old = new Uint32Array(im.data.buffer.slice(0)), out = new Uint32Array(im.data.buffer), W = c.width;
+  const get = (q, a, b) => { const u = a - q[4], v = b - q[5]; return u < 0 || v < 0 || u >= q[2] || v >= q[3] ? 0 : old[(q[1] + v) * W + q[0] + u]; };
+  for (let f = 0; f < 5; f++) { const T0 = A.q[A.a['tidle' + f].f[0]], I0 = A.q[A.a['idle' + f].f[0]], diff = []; for (let b = -70; b < 10; b++) for (let a = -40; a < 40; a++) { const p = get(I0, a, b); if (p !== get(T0, a, b)) diff.push([a, b, p]); }
+    for (const n of ['tidle', 'twalk', 'trun']) for (const i of A.a[n + f].f) { const q = A.q[i], dy = q[5] - T0[5]; let best = 1e9, dx = 0; for (let d = -14; d <= 14; d++) { let s = 0; for (let b = 0; b < 26; b += 2) for (let a = -16; a < 16; a++) if (get(T0, a, T0[5] + b) !== get(q, a + d, q[5] + b)) s++; if (s < best) { best = s; dx = d; } } NUDGE.set(q, [dx, dy]);
+      for (const [a, b, p] of diff) { const u = a + dx - q[4], v = b + dy - q[5]; if (u >= 0 && v >= 0 && u < q[2] && v < q[3]) out[(q[1] + v) * W + q[0] + u] = p; } } }
+  x.putImageData(im, 0, 0); IMG.armed = c;
+}
+function drawArm(low) {
+  const w = armed(); if (!w || P.hide || P.drag || P.grab || mode === 'dead' || CUT) return; const X = Math.round(P.x - cam.x), Y = Math.round(P.y - cam.y), [f, flip] = face(P.a), s = flip ? -1 : 1; const px = (x, y, s, c) => { g.fillStyle = c; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); };
+  const bar = (x, y, a, sq) => { const cx = Math.cos(a), cy = Math.sin(a) * sq; for (const [o, k] of [[2, 2], [0, 0]]) for (let i = -4; i <= w.len - 4; i++) { const grip = i < w.len * .22, s = Math.max(2, grip ? 2 : w.blade ? 2 : S.bag.arm === 'bat' ? 2 + Math.round(i / w.len * 2.6) : i > w.len - 9 ? 5 : 2); px(x + cx * i, y + cy * i, s + o, k ? '#0c0a0e' : grip ? w.col[2] : i % 3 ? w.col[0] : w.col[1]); } };
+  const fist = (x, y) => { px(x, y, 6, '#140a08'); px(x, y, 4, '#7d4526'); px(x - 1, y - 1, 2, '#a4633a'); };
+  if (P.swing > 0) { const pose = FIST[P.anim]; if (!pose) return; const t = clamp(P.swingT / .2, 0, 1), dir = P.combo === 1 ? -1 : 1, k = 1 - (1 - t) ** 3, a = P.swingA + dir * (-1.7 + k * 2.3), h = pose[f][Math.min(3, Math.floor(P.at * 15))], hx = X + h[0] * s, hy = Y + h[1];
+    if (t < 1) { const r = w.len; for (let i = 0; i < 15; i++) { const q = a - dir * i * .1; g.globalAlpha = (1 - i / 15) * .5 * (1 - t * .5); for (const z of [0, 3, 6]) px(hx + Math.cos(q) * (r - z), hy + Math.sin(q) * (r - z) * .8, 3, z ? '#cfd8e6' : '#ffffff'); } g.globalAlpha = 1; } bar(hx, hy, a, .8); fist(hx, hy); return; }
+  if (!held()) return; const [q] = frame(P), d = NUDGE.get(q) || [0, 0], G = GRIP[f], h = q[3], cut = Math.round(h * .62), drop = low ? h - cut - Math.round((h - cut) * .52) + 3 : 0, hx = X + s * (G[0] + d[0] + (low ? 1 : 0)), hy = Y + G[1] + d[1] + drop, a = G[2] + (P.anim === 'idle' ? Math.sin(T * 2) * .03 : Math.sin(P.at * 12) * .06);
+  bar(hx, hy, flip ? Math.PI - a : a, 1); if (f < 3) fist(hx, hy); if (P.torch && S.bag.batt > 0 && f < 3) { const l = [[5, -34], [2, -33], [2, -28]][f]; px(X + s * (l[0] + d[0]), Y + l[1] + d[1] + drop, 5, '#1a1a20'); px(X + s * (l[0] + d[0]), Y + l[1] + d[1] + drop, 3, '#fff3c0'); }
 }
 
 /* ---------- somebody is pulling at the closet door ---------- */
@@ -57,6 +73,7 @@ function ago(t) { const m = Math.round((Date.now() - t) / 6e4); return !t ? '' :
 
 /* ---------- pictures for the weapons, added to the sheet of props ---------- */
 function addArt() {
+  armedArt();
   const src = IMG.props, [c, x] = mk(); c.width = src.width; c.height = src.height + 30; x.drawImage(src, 0, 0); const Y = src.height + 2, put = (n, X, rows, pal) => { rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) { x.fillStyle = pal[ch]; x.fillRect(X + i, Y + j, 1, 1); } })); const w = rows[0].length, h = rows.length; PROP[n] = { q: [X, Y, w, h, -Math.floor(w / 2), -h], s: 0 }; };
   const diag = (n, len, fat, head) => { const N = len + 6, a = Array.from({ length: N }, () => Array(N).fill('.')); const set = (i, j, k) => { if (a[j]?.[i] !== undefined) a[j][i] = k; }; const body = []; for (let i = 0; i < len; i++) { const f = fat(i); for (let k = -f; k <= f; k++) body.push([3 + i + (k > 0 ? 0 : -k), N - 4 - i + (k > 0 ? k : 0), i, k]); } for (const [i, j] of body) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) set(i + u, j + v, 'o'); for (const [i, j, t, k] of body) set(i, j, head(t, k)); return a.map(r => r.join('')); };
   put('I_bat', 2, diag('bat', 17, i => i < 6 ? 0 : i < 11 ? 1 : 2, (i, k) => i < 6 ? 'd' : k < 0 ? 'a' : k > 0 ? 'c' : 'b'), { o: '#120c0a', a: '#eccb92', b: '#d09a5a', c: '#a06c38', d: '#4a2e18' });
